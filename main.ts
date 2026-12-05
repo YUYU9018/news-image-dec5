@@ -5,6 +5,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const crypto = require("node:crypto");
 
 const SRC = path.join(__dirname, "entry.png");
 const OUT_DIR = "/output";
@@ -31,5 +32,12 @@ fs.copyFileSync(SRC, DST);
 // The copy must be byte-complete: a truncated output would silently pass.
 if (fs.statSync(DST).size !== fs.statSync(SRC).size) {
   console.error(`output size mismatch: ${DST}`);
+  process.exit(1);
+}
+
+// Size alone cannot catch a same-length corruption: compare content hashes.
+const hashOf = (p) => crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex");
+if (hashOf(DST) !== hashOf(SRC)) {
+  console.error(`output hash mismatch: ${DST}`);
   process.exit(1);
 }
